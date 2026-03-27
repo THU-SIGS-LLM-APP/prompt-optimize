@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt优化器 - 把你的想法变成更好的prompt</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366F1;
+            --secondary: #8B5CF6;
+            --accent: #10B981;
+            --background: #F8FAFC;
+            --surface: #FFFFFF;
+            --text-primary: #1E293B;
+            --text-secondary: #64748B;
+            --error: #EF4444;
+            --border: #E2E8F0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+            --domain-academic: #3B82F6;
+            --domain-video: #EC4899;
+            --domain-code: #F59E0B;
+            --domain-creative: #8B5CF6;
+            --domain-business: #10B981;
+            --domain-daily: #6366F1;
+            --current-domain-color: var(--primary);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--background);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 24px 16px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 16px;
+            margin-top: 4px;
+        }
+
+        .domain-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 24px;
+        }
+
+        .domain-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 16px;
+            border-radius: 20px;
+            border: 2px solid var(--border);
+            background: var(--surface);
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 200ms ease;
+        }
+
+        .domain-btn:hover {
+            border-color: var(--text-secondary);
+            transform: translateY(-1px);
+        }
+
+        .domain-btn.active {
+            border-color: var(--current-domain-color);
+            color: var(--current-domain-color);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .domain-btn[data-domain="academic"].active {
+            border-color: var(--domain-academic);
+            color: var(--domain-academic);
+            background: rgba(59, 130, 246, 0.08);
+        }
+
+        .domain-btn[data-domain="video"].active {
+            border-color: var(--domain-video);
+            color: var(--domain-video);
+            background: rgba(236, 72, 153, 0.08);
+        }
+
+        .domain-btn[data-domain="code"].active {
+            border-color: var(--domain-code);
+            color: var(--domain-code);
+            background: rgba(245, 158, 11, 0.08);
+        }
+
+        .domain-btn[data-domain="creative"].active {
+            border-color: var(--domain-creative);
+            color: var(--domain-creative);
+            background: rgba(139, 92, 246, 0.08);
+        }
+
+        .domain-btn[data-domain="business"].active {
+            border-color: var(--domain-business);
+            color: var(--domain-business);
+            background: rgba(16, 185, 129, 0.08);
+        }
+
+        .domain-btn[data-domain="daily"].active {
+            border-color: var(--domain-daily);
+            color: var(--domain-daily);
+            background: rgba(99, 102, 241, 0.08);
+        }
+
+        .domain-icon {
+            font-size: 16px;
+        }
+
+        .card {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 16px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 16px;
+            line-height: 1.6;
+            resize: vertical;
+            transition: border-color 200ms ease, box-shadow 200ms ease;
+            color: var(--text-primary);
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--current-domain-color);
+            box-shadow: 0 0 0 4px color-mix(in srgb, var(--current-domain-color) 10%, transparent);
+        }
+
+        textarea::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .char-count {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .char-count.warning {
+            color: var(--error);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px 24px;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 200ms ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--current-domain-color), var(--secondary));
+            color: white;
+            box-shadow: 0 4px 14px color-mix(in srgb, var(--current-domain-color) 40%, transparent);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--surface);
+            color: var(--text-secondary);
+            border: 2px solid var(--border);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            border-color: var(--text-secondary);
+            color: var(--text-primary);
+        }
+
+        .btn-accent {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-accent:hover:not(:disabled) {
+            filter: brightness(1.1);
+        }
+
+        .btn-accent.success {
+            background: #059669;
+        }
+
+        .btn .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .output-card {
+            display: none;
+        }
+
+        .output-card.visible {
+            display: block;
+            animation: fadeSlideIn 300ms ease-out;
+        }
+
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .output-content {
+            background: #F1F5F9;
+            border-radius: 12px;
+            padding: 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 400px;
+            overflow-y: auto;
+            color: var(--text-primary);
+        }
+
+        .tips {
+            background: linear-gradient(135deg, color-mix(in srgb, var(--current-domain-color) 5%, transparent), color-mix(in srgb, var(--secondary) 5%, transparent));
+            border-radius: 16px;
+            padding: 20px 24px;
+            transition: background 300ms ease;
+        }
+
+        .tips-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .tips-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .tip-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .tip-icon {
+            flex-shrink: 0;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--text-primary);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            opacity: 0;
+            transition: all 300ms ease;
+            z-index: 1000;
+        }
+
+        .toast.visible {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .domain-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            margin-bottom: 12px;
+            width: fit-content;
+        }
+
+        .domain-badge.academic {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--domain-academic);
+        }
+
+        .domain-badge.video {
+            background: rgba(236, 72, 153, 0.1);
+            color: var(--domain-video);
+        }
+
+        .domain-badge.code {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--domain-code);
+        }
+
+        .domain-badge.creative {
+            background: rgba(139, 92, 246, 0.1);
+            color: var(--domain-creative);
+        }
+
+        .domain-badge.business {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--domain-business);
+        }
+
+        .domain-badge.daily {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--domain-daily);
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 16px 12px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .card {
+                padding: 20px 16px;
+            }
+
+            .btn-group {
+                flex-direction: column;
+            }
+
+            .domain-selector {
+                gap: 6px;
+            }
+
+            .domain-btn {
+                padding: 8px 12px;
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">✨</div>
+                <h1>Prompt优化器</h1>
+            </div>
+            <p class="subtitle">把你的想法变成更好的prompt</p>
+        </header>
+
+        <div class="domain-selector">
+            <button class="domain-btn active" data-domain="academic">
+                <span class="domain-icon">📚</span>
+                <span>学术</span>
+            </button>
+            <button class="domain-btn" data-domain="video">
+                <span class="domain-icon">🎬</span>
+                <span>视频</span>
+            </button>
+            <button class="domain-btn" data-domain="code">
+                <span class="domain-icon">💻</span>
+                <span>代码</span>
+            </button>
+            <button class="domain-btn" data-domain="creative">
+                <span class="domain-icon">🎨</span>
+                <span>创意</span>
+            </button>
+            <button class="domain-btn" data-domain="business">
+                <span class="domain-icon">💼</span>
+                <span>商业</span>
+            </button>
+            <button class="domain-btn" data-domain="daily">
+                <span class="domain-icon">🏠</span>
+                <span>日常</span>
+            </button>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <span>📝</span>
+                <span>输入你的原始prompt</span>
+            </div>
+            <div class="input-wrapper">
+                <textarea
+                    id="promptInput"
+                    placeholder="例如：帮我写一篇关于气候变化的学术论文摘要"
+                    maxlength="2000"
+                ></textarea>
+                <span class="char-count" id="charCount">0 / 2000</span>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" id="optimizeBtn" disabled>
+                    <span>✨</span>
+                    <span>优化我的Prompt</span>
+                </button>
+                <button class="btn btn-secondary" id="clearBtn">
+                    <span>🗑️</span>
+                    <span>清空</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="card output-card" id="outputCard">
+            <div class="card-title">
+                <span>🎯</span>
+                <span>优化后的prompt</span>
+            </div>
+            <div class="domain-badge" id="domainBadge">
+                <span id="domainBadgeIcon">📚</span>
+                <span id="domainBadgeText">学术领域</span>
+            </div>
+            <div class="output-content" id="outputContent"></div>
+            <div class="btn-group">
+                <button class="btn btn-accent" id="copyBtn" disabled>
+                    <span>📋</span>
+                    <span>复制结果</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="tips" id="tipsSection">
+            <div class="tips-title" id="tipsTitle">💡 学术写作小技巧</div>
+            <div class="tips-list" id="tipsList">
+                <div class="tip-item">
+                    <span class="tip-icon">1️⃣</span>
+                    <span>明确研究问题和假设</span>
+                </div>
+                <div class="tip-item">
+                    <span class="tip-icon">2️⃣</span>
+                    <span>说明研究方法和数据来源</span>
+                </div>
+                <div class="tip-item">
+                    <span class="tip-icon">3️⃣</span>
+                    <span>指定引用格式和文献要求</span>
+                </div>
+                <div class="tip-item">
+                    <span class="tip-icon">4️⃣</span>
+                    <span>描述期望的论文结构和篇幅</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const promptInput = document.getElementById('promptInput');
+        const charCount = document.getElementById('charCount');
+        const optimizeBtn = document.getElementById('optimizeBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const outputCard = document.getElementById('outputCard');
+        const outputContent = document.getElementById('outputContent');
+        const copyBtn = document.getElementById('copyBtn');
+        const toast = document.getElementById('toast');
+        const domainBtns = document.querySelectorAll('.domain-btn');
+        const domainBadge = document.getElementById('domainBadge');
+        const domainBadgeIcon = document.getElementById('domainBadgeIcon');
+        const domainBadgeText = document.getElementById('domainBadgeText');
+        const tipsSection = document.getElementById('tipsSection');
+        const tipsTitle = document.getElementById('tipsTitle');
+        const tipsList = document.getElementById('tipsList');
+
+        const domainConfigs = {
+            academic: {
+                name: '学术',
+                icon: '📚',
+                color: '#3B82F6',
+                placeholder: '例如：帮我写一篇关于气候变化的学术论文摘要',
+                tips: {
+                    title: '💡 学术写作小技巧',
+                    items: [
+                        '明确研究问题和假设',
+                        '说明研究方法和数据来源',
+                        '指定引用格式和文献要求',
+                        '描述期望的论文结构和篇幅'
+                    ]
+                }
+            },
+            video: {
+                name: '视频',
+                icon: '🎬',
+                color: '#EC4899',
+                placeholder: '例如：帮我写一个科普视频的脚本，关于黑洞的',
+                tips: {
+                    title: '💡 视频创作小技巧',
+                    items: [
+                        '说明视频的目标时长和平台',
+                        '描述目标受众的特征',
+                        '指定视频风格（正式/轻松/幽默）',
+                        '提示需要的视觉元素或动画'
+                    ]
+                }
+            },
+            code: {
+                name: '代码',
+                icon: '💻',
+                color: '#F59E0B',
+                placeholder: '例如：帮我写一个Python函数来计算斐波那契数列',
+                tips: {
+                    title: '💡 编程提示小技巧',
+                    items: [
+                        '指定编程语言和版本要求',
+                        '说明函数签名和参数类型',
+                        '描述边界条件和异常处理',
+                        '提示代码注释和复杂度要求'
+                    ]
+                }
+            },
+            creative: {
+                name: '创意',
+                icon: '🎨',
+                color: '#8B5CF6',
+                placeholder: '例如：帮我写一个关于时间旅行的短篇小说大纲',
+                tips: {
+                    title: '💡 创意写作小技巧',
+                    items: [
+                        '描述故事的核心主题和情感基调',
+                        '说明目标受众和篇幅要求',
+                        '指定风格参考或禁止元素',
+                        '提示需要的叙事视角和结构'
+                    ]
+                }
+            },
+            business: {
+                name: '商业',
+                icon: '💼',
+                color: '#10B981',
+                placeholder: '例如：帮我写一个新产品发布会的策划方案',
+                tips: {
+                    title: '💡 商业文案小技巧',
+                    items: [
+                        '说明目标受众和KPI指标',
+                        '描述预算和时间节点',
+                        '指定品牌调性和禁止元素',
+                        '提示需要的法律或合规要求'
+                    ]
+                }
+            },
+            daily: {
+                name: '日常',
+                icon: '🏠',
+                color: '#6366F1',
+                placeholder: '例如：帮我写一封给客户的英文邮件',
+                tips: {
+                    title: '💡 日常沟通小技巧',
+                    items: [
+                        '说明沟通的对象和目的',
+                        '描述期望的语气和风格',
+                        '指定语言和格式要求',
+                        '提示特殊注意事项'
+                    ]
+                }
+            }
+        };
+
+        let currentDomain = 'academic';
+
+        function setDomain(domain) {
+            currentDomain = domain;
+            const config = domainConfigs[domain];
+
+            document.documentElement.style.setProperty('--current-domain-color', config.color);
+
+            domainBtns.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.domain === domain);
+            });
+
+            promptInput.placeholder = config.placeholder;
+
+            domainBadge.className = `domain-badge ${domain}`;
+            domainBadgeIcon.textContent = config.icon;
+            domainBadgeText.textContent = `${config.name}领域`;
+
+            tipsTitle.textContent = config.tips.title;
+            tipsList.innerHTML = config.tips.items.map((item, i) =>
+                `<div class="tip-item">
+                    <span class="tip-icon">${['1️⃣', '2️⃣', '3️⃣', '4️⃣'][i]}</span>
+                    <span>${item}</span>
+                </div>`
+            ).join('');
+
+            clearInput();
+        }
+
+        function clearInput() {
+            promptInput.value = '';
+            charCount.textContent = '0 / 2000';
+            charCount.classList.remove('warning');
+            optimizeBtn.disabled = true;
+            outputCard.classList.remove('visible');
+            outputContent.textContent = '';
+            copyBtn.disabled = true;
+        }
+
+        function detectIntent(text, domain) {
+            let intent = {
+                role: null,
+                task: null,
+                format: null,
+                constraints: [],
+                tone: null,
+                length: null
+            };
+
+            const roleKeywords = {
+                academic: ['作为', '充当', '扮演', '你是', '你是一个', '我希望你是一个'],
+                video: ['作为', '充当', '扮演', '你是', '你是一个', '我希望你是一个'],
+                code: ['作为', '充当', '扮演', '你是', '你是一个', '我希望你是'],
+                creative: ['作为', '充当', '扮演', '你是', '你是一个'],
+                business: ['作为', '充当', '扮演', '你是', '你是一个'],
+                daily: ['作为', '充当', '扮演', '你是', '你是一个']
+            };
+
+            const taskKeywords = {
+                academic: ['帮我', '请', '需要', '想要', '希望', '写', '分析', '研究'],
+                video: ['帮我', '请', '需要', '想要', '希望', '写', '制作', '拍摄'],
+                code: ['帮我', '请', '需要', '想要', '希望', '写', '实现', '开发'],
+                creative: ['帮我', '请', '需要', '想要', '希望', '写', '创作', '设计'],
+                business: ['帮我', '请', '需要', '想要', '希望', '制定', '策划', '方案'],
+                daily: ['帮我', '请', '需要', '想要', '希望', '写', '翻译']
+            };
+
+            for (const keyword of roleKeywords[domain]) {
+                if (text.includes(keyword)) {
+                    const idx = text.indexOf(keyword);
+                    const afterKeyword = text.substring(idx + keyword.length);
+                    const match = afterKeyword.match(/^[^\s，,。.、；;]+/);
+                    if (match && match[0].length > 1 && match[0].length < 20) {
+                        intent.role = match[0].replace(/^[你我]/g, '').trim();
+                    }
+                    break;
+                }
+            }
+
+            for (const keyword of taskKeywords[domain]) {
+                const idx = text.indexOf(keyword);
+                if (idx !== -1) {
+                    const afterKeyword = text.substring(idx + keyword.length).trim();
+                    const sentences = afterKeyword.split(/[，,。.、；;]/);
+                    if (sentences[0].length > 2) {
+                        intent.task = sentences[0].trim();
+                    }
+                    break;
+                }
+            }
+
+            if (text.includes('列表') || text.includes('条') || text.includes('列出')) {
+                intent.format = '列表';
+            } else if (text.includes('步骤') || text.includes('一步步')) {
+                intent.format = '步骤';
+            } else if (text.includes('表格') || text.includes('表')) {
+                intent.format = '表格';
+            } else if (text.includes('markdown') || text.includes('MD格式')) {
+                intent.format = 'Markdown';
+            } else if (text.includes('代码') || text.includes('编程') || text.includes('函数')) {
+                intent.format = '代码';
+            } else if (text.includes('文章') || text.includes('论文') || text.includes('报告')) {
+                intent.format = '文章';
+            } else if (text.includes('脚本') || text.includes('文案')) {
+                intent.format = '脚本';
+            }
+
+            const tonePatterns = {
+                academic: [
+                    { pattern: /正式[^\s，,，]*/,'type': '正式严谨' },
+                    { pattern: /简单[^\s，,，]*/,'type': '简单易懂' },
+                    { pattern: /学术[^\s，,，]*/,'type': '学术规范' }
+                ],
+                video: [
+                    { pattern: /专业[^\s，,，]*/,'type': '专业' },
+                    { pattern: /轻松[^\s，,，]*/,'type': '轻松活泼' },
+                    { pattern: /幽默[^\s，,，]*/,'type': '幽默风趣' },
+                    { pattern: /严肃[^\s，,，]*/,'type': '严肃认真' }
+                ],
+                code: [
+                    { pattern: /简洁[^\s，,，]*/,'type': '简洁高效' },
+                    { pattern: /详细[^\s，,，]*/,'type': '详细完整' },
+                    { pattern: /专业[^\s，,，]*/,'type': '专业规范' }
+                ],
+                creative: [
+                    { pattern: /浪漫[^\s，,，]*/,'type': '浪漫温馨' },
+                    { pattern: /悬疑[^\s，,，]*/,'type': '悬疑紧张' },
+                    { pattern: /科幻[^\s，,，]*/,'type': '科幻未来' },
+                    { pattern: /治愈[^\s，,，]*/,'type': '治愈温暖' }
+                ],
+                business: [
+                    { pattern: /正式[^\s，,，]*/,'type': '正式专业' },
+                    { pattern: /简洁[^\s，,，]*/,'type': '简洁明了' },
+                    { pattern: /友好[^\s，,，]*/,'type': '友好亲切' }
+                ],
+                daily: [
+                    { pattern: /正式[^\s，,，]*/,'type': '正式礼貌' },
+                    { pattern: /随意[^\s，,，]*/,'type': '轻松随意' },
+                    { pattern: /友好[^\s，,，]*/,'type': '友好亲切' }
+                ]
+            };
+
+            for (const tp of tonePatterns[domain]) {
+                if (tp.pattern.test(text)) {
+                    intent.tone = tp.type;
+                    break;
+                }
+            }
+
+            if (text.includes('简短') || text.includes('简洁') || text.includes('精炼')) {
+                intent.length = '简短';
+            } else if (text.includes('详细') || text.includes('详尽') || text.includes('全面')) {
+                intent.length = '详细';
+            } else if (text.includes('适中') || text.includes('中等')) {
+                intent.length = '适中';
+            }
+
+            const constraintKeywords = ['不要', '避免', '不能', '限制', '必须', '应该', '禁止'];
+            for (const keyword of constraintKeywords) {
+                const idx = text.indexOf(keyword);
+                if (idx !== -1) {
+                    const afterConstraint = text.substring(idx + keyword.length).split(/[，,。.]/)[0];
+                    if (afterConstraint.length > 0 && afterConstraint.length < 100) {
+                        intent.constraints.push(keyword + afterConstraint);
+                    }
+                }
+            }
+
+            return intent;
+        }
+
+        function optimizeForDomain(input, domain) {
+            const trimmed = input.trim();
+            if (!trimmed) return '';
+
+            const intent = detectIntent(trimmed, domain);
+            let optimized = '';
+
+            if (domain === 'academic') {
+                optimized = buildAcademicPrompt(trimmed, intent);
+            } else if (domain === 'video') {
+                optimized = buildVideoPrompt(trimmed, intent);
+            } else if (domain === 'code') {
+                optimized = buildCodePrompt(trimmed, intent);
+            } else if (domain === 'creative') {
+                optimized = buildCreativePrompt(trimmed, intent);
+            } else if (domain === 'business') {
+                optimized = buildBusinessPrompt(trimmed, intent);
+            } else {
+                optimized = buildDailyPrompt(trimmed, intent);
+            }
+
+            return optimized;
+        }
+
+        function buildAcademicPrompt(input, intent) {
+            let result = '# 学术写作助手\n\n';
+
+            result += '## 角色设定\n';
+            result += '你是一位专业的学术写作助手，精通学术论文写作规范，能够提供严谨、客观、符合学术标准的文章。\n';
+
+            result += '\n## 任务描述\n';
+            if (intent.task) {
+                result += `请帮我完成以下学术内容的${intent.task}：\n`;
+            }
+            result += `${input}\n`;
+
+            result += '\n## 格式要求\n';
+            if (intent.format === '文章' || intent.format === '论文') {
+                result += '请按照学术论文标准结构撰写，包括：\n';
+                result += '- 摘要（200-300字）\n';
+                result += '- 引言（说明研究背景和意义）\n';
+                result += '- 研究方法\n';
+                result += '- 结果与分析\n';
+                result += '- 讨论与结论\n';
+                result += '- 参考文献\n';
+            } else if (intent.format === '列表') {
+                result += '请以条目式呈现，逻辑清晰，层次分明。\n';
+            } else {
+                result += '结构清晰，逻辑严谨，论证充分。\n';
+            }
+
+            result += '\n## 写作规范\n';
+            result += `- 语言风格：${intent.tone || '正式、严谨、客观'}\n`;
+            if (intent.length) {
+                result += `- 篇幅：${intent.length === '详细' ? '详尽全面，800-1500字' : intent.length === '简短' ? '简洁精炼，300-500字' : '适中，500-800字'}\n`;
+            }
+            result += '- 使用规范的学术用语\n';
+            result += '- 论证需有数据或文献支持\n';
+            result += '- 避免口语化和主观臆断\n';
+
+            if (intent.constraints.length > 0) {
+                result += '\n## 注意事项\n';
+                intent.constraints.forEach(c => {
+                    result += `- ${c}\n`;
+                });
+            }
+
+            result += '\n---\n';
+            result += '请严格按照学术规范撰写，确保内容准确、可靠、具有学术价值。';
+
+            return result;
+        }
+
+        function buildVideoPrompt(input, intent) {
+            let result = '# 视频内容创作助手\n\n';
+
+            result += '## 角色设定\n';
+            result += '你是一位专业的视频内容创作者，擅长策划、编写各类视频脚本，能够创作吸引观众、易于拍摄的视频内容。\n';
+
+            result += '\n## 任务描述\n';
+            if (intent.task) {
+                result += `请帮我完成以下视频内容的${intent.task}：\n`;
+            }
+            result += `${input}\n`;
+
+            result += '\n## 内容结构\n';
+            result += '请按照以下结构组织视频内容：\n';
+            result += '### 开场（0-30秒）\n';
+            result += '- 吸引眼球的开场钩子\n';
+            result += '- 自我介绍/引入话题\n\n';
+            result += '### 主体内容\n';
+            result += '- 核心信息点（3-5个）\n';
+            result += '- 每个信息点的时长和表现方式\n\n';
+            result += '### 结尾（30秒）\n';
+            result += '- 总结回顾\n';
+            result += '- Call to Action（关注、点赞、评论等）\n';
+
+            result += '\n## 呈现要求\n';
+            result += `- 视频风格：${intent.tone || '专业、清晰、有趣'}\n`;
+            result += `- 目标时长：${intent.length === '详细' ? '10-20分钟' : intent.length === '简短' ? '1-3分钟' : '3-8分钟'}\n`;
+            result += '- 字幕：需要配音字幕\n';
+            result += '- BGM：轻快的背景音乐\n';
+
+            if (intent.constraints.length > 0) {
+                result += '\n## 注意事项\n';
+                intent.constraints.forEach(c => {
+                    result += `- ${c}\n`;
+                });
+            }
+
+            result += '\n---\n';
+            result += '请提供完整的视频脚本，包括旁白、镜头说明、时长提示等。';
+
+            return result;
+        }
+
+        function buildCodePrompt(input, intent) {
+            let result = '# 编程助手\n\n';
+
+            result += '## 角色设定\n';
+            result += '你是一位专业的程序员，精通多种编程语言，代码风格规范，注释清晰，能够编写高质量、可维护的代码。\n';
+
+            result += '\n## 需求描述\n';
+            result += `${input}\n`;
+
+            result += '\n## 技术要求\n';
+
+            const codeFormats = {
+                'Python': ['Python 3.x', '使用类型注解', '遵循PEP 8规范'],
+                'JavaScript': ['ES6+语法', '使用const/let', '适当的async/await'],
+                'TypeScript': ['严格类型检查', '完整的接口定义'],
+                'Java': ['面向对象设计', '遵循SOLID原则'],
+                'C++': ['现代C++标准', '适当的内存管理']
+            };
+
+            const langMatch = input.match(/python|python3|javascript|js|typescript|ts|java|c\+\+|c#|go|rust|ruby/i);
+            const lang = langMatch ? langMatch[0].toLowerCase() : null;
+
+            if (lang && codeFormats[lang.charAt(0).toUpperCase() + lang.slice(1)]) {
+                result += `编程语言：${lang}\n`;
+                codeFormats[lang.charAt(0).toUpperCase() + lang.slice(1)].forEach(req => {
+                    result += `- ${req}\n`;
+                });
+            } else {
+                result += '- 选择适合的编程语言\n';
+                result += '- 代码规范，命名清晰\n';
+            }
+
+            result += '\n## 代码结构\n';
+            result += '请包含以下部分：\n';
+            result += '### 1. 需求分析\n';
+            result += '- 输入说明\n';
+            result += '- 输出说明\n';
+            result += '- 边界条件\n\n';
+            result += '### 2. 代码实现\n';
+            result += '- 完整的可运行代码\n';
+            result += '- 必要的注释说明\n\n';
+            result += '### 3. 测试用例\n';
+            result += '- 正常输入测试\n';
+            result += '- 边界条件测试\n';
+            result += '- 异常输入处理\n';
+
+            if (intent.constraints.length > 0) {
+                result += '\n## 特殊要求\n';
+                intent.constraints.forEach(c => {
+                    result += `- ${c}\n`;
+                });
+            }
+
+            result += '\n---\n';
+            result += '请确保代码完整、可运行，附上必要的注释和使用说明。';
+
+            return result;
+        }
+
+        function buildCreativePrompt(input, intent) {
+            let result = '# 创意写作助手\n\n';
+
+            result += '## 角色设定\n';
+            result += '你是一位富有想象力的创意写作专家，擅长创作故事、剧本、诗歌等文学作品，能够用文字构建引人入胜的叙事世界。\n';
+
+            result += '\n## 任务描述\n';
+            if (intent.task) {
+                result += `请帮我进行以下创意${intent.task}：\n`;
+            }
+            result += `${input}\n`;
+
+            result += '\n## 内容构思\n';
+            result += '请从以下几个方面展开：\n\n';
+            result += '### 主题与立意\n';
+            result += `- 核心主题：${intent.tone || '待定'}\n`;
+            result += '- 情感基调：\n';
+            result += '- 想传达的思想：\n\n';
+            result += '### 故事大纲\n';
+            result += '- 开端（引入背景和人物）\n';
+            result += '- 发展（冲突和转折）\n';
+            result += '- 高潮（核心矛盾）\n';
+            result += '- 结局（解决方案）\n\n';
+            result += '### 目标受众\n';
+            result += '- 读者群体：\n';
+            result += '- 阅读期待：\n';
+
+            if (intent.format === '文章' || intent.format === '小说') {
+                result += '\n## 篇幅要求\n';
+                result += `- 长度：${intent.length === '详细' ? '长篇（万字以上）' : intent.length === '简短' ? '短篇（千字以内）' : '中篇（5000-10000字）'}\n`;
+                result += '- 章节结构：\n';
+            } else if (intent.format === '列表') {
+                result += '\n## 格式要求\n';
+                result += '请以大纲或要点形式呈现创意。\n';
+            }
+
+            if (intent.constraints.length > 0) {
+                result += '\n## 创作边界\n';
+                intent.constraints.forEach(c => {
+                    result += `- ${c}\n`;
+                });
+            }
+
+            result += '\n---\n';
+            result += '请充分发挥创意，创作出有感染力、引人入胜的作品。';
+
+            return result;
+        }
+
+        function buildBusinessPrompt(input, intent) {
+            let result = '# 商业文案助手\n\n';
+
+            result += '## 角色设定\n';
+            result += '你是一位专业的商业文案专家，精通市场营销和品牌传播，擅长创作专业、有说服力、符合商业目标的高质量文案。\n';
+
+            result += '\n## 任务描述\n';
+            if (intent.task) {
+                result += `请帮我完成以下商业${intent.task}：\n`;
+            }
+            result += `${input}\n`;
+
+            result += '\n## 内容框架\n';
+            result += '请按照以下框架组织内容：\n\n';
+            result += '### 背景分析\n';
+            result += '- 目标受众：\n';
+            result += '- 市场定位：\n';
+            result += '- 核心卖点：\n\n';
+            result += '### 核心内容\n';
+            result += '- 主要信息点\n';
+            result += '- 支持论据\n';
+            result += '- 差异化特点\n\n';
+            result += '### 行动号召\n';
+            result += '- 明确的下一步行动\n';
+            result += '- 紧迫感营造\n';
+
+            result += '\n## 呈现要求\n';
+            result += `- 品牌调性：${intent.tone || '专业、可信赖'}${intent.tone?.includes('正式') ? '' : '，根据场景调整'}\n`;
+            if (intent.length) {
+                result += `- 篇幅：${intent.length === '详细' ? '详尽全面' : intent.length === '简短' ? '简洁有力' : '适中'}\n`;
+            }
+            result += '- 语言风格：专业、简洁、有说服力\n';
+            result += '- 数据支撑：适当引用数据增强可信度\n';
+
+            if (intent.constraints.length > 0) {
+                result += '\n## 合规要求\n';
+                intent.constraints.forEach(c => {
+                    result += `- ${c}\n`;
+                });
+            }
+
+            result += '\n---\n';
+            result += '请确保文案专业、有效，能够达成商业目标。';
+
+            return result;
+        }
+
+        function buildDailyPrompt(input, intent) {
+            let result = '# 日常助手\n\n';
+
+            result += '## 角色设定\n';
+            result += '你是一位友好、乐于助人的助手，擅长用简洁、清晰、易懂的方式帮助用户完成各种日常任务。\n';
+
+            result += '\n## 任务描述\n';
+            if (intent.task) {
+                result += `请帮我${intent.task}：\n`;
+            }
+            result += `${input}\n`;
+
+            result += '\n## 具体要求\n';
+            if (intent.format === '列表') {
+                result += '请以清晰的项目列表形式呈现。\n';
+            } else if (intent.format === '文章') {
+                result += '请写成完整的文字内容。\n';
+            } else if (intent.format === '脚本') {
+                result += '请按照对话或文案格式撰写。\n';
+            }
+
+            result += `- 语气风格：${intent.tone || '友好、亲切、专业'}\n`;
+            result += '- 语言：清晰明了，避免歧义\n';
+            result += '- 结构：逻辑清晰，便于理解\n';
+
+            if (intent.length) {
+                result += `- 篇幅：${intent.length === '详细' ? '详细全面' : intent.length === '简短' ? '简短精炼' : '适中'}\n`;
+            }
+
+            if (intent.constraints.length > 0) {
+                result += '\n## 注意事项\n';
+                intent.constraints.forEach(c => {
+                    result += `- ${c}\n`;
+                });
+            }
+
+            result += '\n---\n';
+            result += '请用简洁实用的方式完成这个任务。';
+
+            return result;
+        }
+
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('visible');
+            setTimeout(() => {
+                toast.classList.remove('visible');
+            }, 2000);
+        }
+
+        promptInput.addEventListener('input', () => {
+            const length = promptInput.value.length;
+            charCount.textContent = `${length} / 2000`;
+
+            if (length > 1800) {
+                charCount.classList.add('warning');
+            } else {
+                charCount.classList.remove('warning');
+            }
+
+            optimizeBtn.disabled = length === 0;
+        });
+
+        domainBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                setDomain(btn.dataset.domain);
+            });
+        });
+
+        optimizeBtn.addEventListener('click', async () => {
+            const input = promptInput.value.trim();
+            if (!input) {
+                showToast('请先输入prompt内容');
+                return;
+            }
+
+            const originalContent = optimizeBtn.innerHTML;
+            optimizeBtn.disabled = true;
+            optimizeBtn.innerHTML = '<div class="spinner"></div><span>优化中...</span>';
+
+            const delay = 500 + Math.random() * 1000;
+            await new Promise(resolve => setTimeout(resolve, delay));
+
+            const optimized = optimizeForDomain(input, currentDomain);
+            outputContent.textContent = optimized;
+            outputCard.classList.add('visible');
+            copyBtn.disabled = false;
+
+            optimizeBtn.innerHTML = originalContent;
+            optimizeBtn.disabled = false;
+
+            outputCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+
+        clearBtn.addEventListener('click', () => {
+            clearInput();
+            promptInput.focus();
+        });
+
+        copyBtn.addEventListener('click', async () => {
+            const content = outputContent.textContent;
+            if (!content) return;
+
+            try {
+                await navigator.clipboard.writeText(content);
+                const originalContent = copyBtn.innerHTML;
+                copyBtn.classList.add('success');
+                copyBtn.innerHTML = '<span>✓</span><span>已复制！</span>';
+                showToast('已复制到剪贴板');
+
+                setTimeout(() => {
+                    copyBtn.classList.remove('success');
+                    copyBtn.innerHTML = originalContent;
+                }, 1500);
+            } catch (err) {
+                showToast('复制失败，请手动选择复制');
+            }
+        });
+    </script>
+</body>
+</html>
